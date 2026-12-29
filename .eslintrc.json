@@ -3,8 +3,5 @@
     "standard",
     "prettier",
     "plugin:prettier/recommended"
-  ],
-  "plugins": [
-    "standard"
   ]
 }

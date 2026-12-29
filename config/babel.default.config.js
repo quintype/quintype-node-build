@@ -6,9 +6,9 @@ const reactCssPluginOptions = {
   autoResolveMultipleImports: true,
 };
 
-const commonPresets = ["@babel/preset-react"];
+const commonPresets = [["@babel/preset-react", { runtime: "automatic" }]];
 
-const commonPlugins = ["@babel/plugin-proposal-class-properties", "@babel/plugin-proposal-object-rest-spread"];
+const commonPlugins = ["@babel/plugin-transform-class-properties", "@babel/plugin-transform-object-rest-spread"];
 
 const getLoadablePlugin = (loadableConfig) =>
   loadableConfig && Object.keys(loadableConfig).length > 0 ? ["@loadable/babel-plugin"] : [];
@@ -100,7 +100,7 @@ function getBrowserConfig({ env, babelTarget }, loadableBabelPlugin) {
     "@babel/preset-env",
     {
       targets: {
-        browsers: ["last 2 versions", "safari > 8", "not ie < 11"],
+        browsers: ["last 2 versions", "not dead"],
       },
       modules: false,
     },

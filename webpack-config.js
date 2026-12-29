@@ -3,7 +3,7 @@ const process = require("process");
 const fs = require("fs");
 const path = require("path");
 
-const OptimizeCssAssetsPlugin = require("optimize-css-assets-webpack-plugin");
+const CssMinimizerPlugin = require("css-minimizer-webpack-plugin");
 const MiniCssExtractPlugin = require("mini-css-extract-plugin");
 const { WebpackManifestPlugin } = require("webpack-manifest-plugin");
 
@@ -29,6 +29,7 @@ exports.webpackConfig = function webpackConfig(
     process.env.NODE_ENV === "production"
       ? {
           outputFileName: suffix => `[name]-[hash:20].${suffix}`,
+          assetFileName: "[name]-[hash:20][ext]",
           sassLoader: [
             MiniCssExtractPlugin.loader,
             {
@@ -38,7 +39,10 @@ exports.webpackConfig = function webpackConfig(
               }
             },
             {
-              loader: "sass-loader"
+              loader: "sass-loader",
+              options: {
+                implementation: require("sass")
+              }
             }
           ],
           cssModuleLoader: [
@@ -67,23 +71,23 @@ exports.webpackConfig = function webpackConfig(
             }
           ],
           cssFile: `[name]-[contenthash:20].css`,
-          compressCSSPlugins: [
-            new OptimizeCssAssetsPlugin({
-              cssProcessorOptions: { safe: true }
-            })
-          ],
+          compressCSSPlugins: [new CssMinimizerPlugin()],
           outputPublicPath: PUBLIC_PATH,
           sourceMapType: "source-map"
         }
       : {
           outputFileName: suffix => `[name].${suffix}`,
+          assetFileName: "[name][ext]",
           sassLoader: [
             MiniCssExtractPlugin.loader,
             {
               loader: "css-loader",
               options: { sourceMap: true, esModule: false }
             },
-            { loader: "sass-loader", options: { sourceMap: true } }
+            {
+              loader: "sass-loader",
+              options: { sourceMap: true, implementation: require("sass") }
+            }
           ],
           cssModuleLoader: [
             { loader: "style-loader" },
@@ -150,11 +154,9 @@ exports.webpackConfig = function webpackConfig(
         { test: /\.m.css$/, use: config.cssModuleLoader },
         {
           test: /\.(jpe?g|gif|png|svg|woff|woff2|eot|ttf|wav|mp3|ico|mp4)$/,
-          loader: "file-loader",
-          options: {
-            context: "./app/assets",
-            name: config.outputFileName("[ext]"),
-            esModule: false
+          type: "asset/resource",
+          generator: {
+            filename: config.assetFileName
           }
         }
       ]

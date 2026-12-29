@@ -2,7 +2,7 @@ const webpack = require("webpack");
 const fs = require("fs");
 const path = require("path");
 const genericNames = require('generic-names');
-const OptimizeCssAssetsPlugin = require("optimize-css-assets-webpack-plugin");
+const CssMinimizerPlugin = require("css-minimizer-webpack-plugin");
 const MiniCssExtractPlugin = require("mini-css-extract-plugin");
 const { WebpackManifestPlugin } = require("webpack-manifest-plugin");
 const DuplicatePackageCheckerPlugin = require("duplicate-package-checker-webpack-plugin");
@@ -39,7 +39,7 @@ function getCssModuleConfig({ env = "development" }) {
       sourceMap: true,
       postcssOptions: (loaderContext) => {
         return {
-          plugins: [require("precss")(), require("autoprefixer")]
+          plugins: [require("postcss-preset-env")(), require("autoprefixer")]
         }
       },
     },
@@ -51,7 +51,7 @@ function getSassConfig({ env = "development" }) {
   return [
     MiniCssExtractPlugin.loader,
     { loader: "css-loader", options: { sourceMap: true } },
-    { loader: "sass-loader", options: { sourceMap: true } }
+    { loader: "sass-loader", options: { sourceMap: true, implementation: require("sass") } }
   ];
 }
 
@@ -98,10 +98,11 @@ function getProductionConfig(opts) {
   const PUBLIC_PATH = `/${opts.publisherName}/assets/`;
   return {
     outputFileName: suffix => `[name]-[hash:20].${suffix}`,
+    assetFileName: "[name]-[hash:20][ext]",
     sassConfig,
     cssModuleConfig,
     cssFile: `[name]-[contenthash:20].css`,
-    compressCSSPlugins: [new OptimizeCssAssetsPlugin()],
+    compressCSSPlugins: [new CssMinimizerPlugin()],
     outputPublicPath: PUBLIC_PATH,
     sourceMapType: "source-map"
   };
@@ -113,6 +114,7 @@ function getDevelopmentConfig(opts) {
   const PUBLIC_PATH = `/${opts.publisherName}/assets/`;
   return {
     outputFileName: suffix => `[name].${suffix}`,
+    assetFileName: "[name][ext]",
     sassConfig,
     cssModuleConfig,
     cssFile: `[name].css`,
@@ -178,11 +180,9 @@ function getConfig(opts) {
         },
         {
           test: /\.(jpe?g|gif|png|svg|woff|woff2|eot|ttf|wav|mp3|ico|mp4)$/,
-          loader: "file-loader",
-          options: {
-            context: "./app/assets",
-            name: config.outputFileName("[ext]"),
-            esModule: false
+          type: "asset/resource",
+          generator: {
+            filename: config.assetFileName
           }
         }
       ]
